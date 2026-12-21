@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HALO</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: "Montserrat", sans-serif;
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      ::-webkit-scrollbar {
+        display: none;
+      }
+      body {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background-color: #121212;
+        color: #ffffff;
+        overflow: hidden;
+      }
+
+      .half {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        transition: background-color 0.6s ease-in-out;
+        padding: 20px;
+        text-align: center;
+        text-transform: uppercase;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .title {
+        font-size: 1.5rem;
+        font-weight: 400;
+        letter-spacing: 4px;
+        opacity: 0.8;
+        margin-bottom: 10px;
+      }
+      .status-text {
+        font-size: 4.5rem;
+        font-weight: 900;
+        text-shadow: 0px 4px 15px rgba(0, 0, 0, 0.4);
+      }
+      .distance-text {
+        font-size: 1.8rem;
+        font-weight: 700;
+        opacity: 0.8;
+        margin-top: 10px;
+        font-variant-numeric: tabular-nums;
+        min-height: 2.2rem;
+      }
+
+      .controls {
+        position: fixed;
+        bottom: 30px;
+        left: 30px;
+        display: flex;
+        gap: 15px;
+        z-index: 100;
+        align-items: center;
+      }
+
+      button.icon-btn {
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 50px;
+        width: 65px;
+        height: 65px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        color: white;
+      }
+      button.icon-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+        transform: scale(1.05);
+      }
+      button.icon-btn.active {
+        border-color: #00e676;
+        background: rgba(0, 230, 118, 0.2);
+        color: #00e676;
+      }
+      svg {
+        width: 30px;
+        height: 30px;
+        fill: currentColor;
+      }
+
+      #settings-modal {
+        position: fixed;
+        top: 0;
+        left: -400px;
+        width: 400px;
+        height: 100vh;
+        background: rgba(18, 18, 18, 0.95);
+        backdrop-filter: blur(15px);
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+        transition: left 0.3s ease;
+        z-index: 200;
+        padding: 30px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      #settings-modal.open {
+        left: 0;
+      }
+
+      #graph-panel {
+        position: fixed;
+        bottom: -100%;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        background: #121212;
+        z-index: 150;
+        transition: bottom 0.4s ease-in-out;
+        display: flex;
+        flex-direction: column;
+        padding: 30px;
+      }
+      #graph-panel.open {
+        bottom: 0;
+      }
+      .chart-container {
+        flex: 1;
+        position: relative;
+        width: 100%;
+        margin-top: 20px;
+      }
+
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 1.2rem;
+        font-weight: 700;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding-bottom: 10px;
+      }
+      .header-actions {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+      }
+      .close-btn {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 2rem;
+        cursor: pointer;
+      }
+
+      .setting-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.05);
+        padding: 15px;
+        border-radius: 10px;
+      }
+      label {
+        font-size: 0.8rem;
+        font-weight: 700;
+        opacity: 0.7;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+      input[type="range"] {
+        width: 100%;
+        cursor: pointer;
+      }
+
+      input[type="number"],
+      select {
+        width: 100%;
+        padding: 12px;
+        background: #222;
+        border: 1px solid #444;
+        color: white;
+        border-radius: 5px;
+        font-family: "Montserrat";
+        font-weight: 700;
+        outline: none;
+        -moz-appearance: textfield;
+        appearance: none;
+        cursor: pointer;
+      }
+      input[type="number"]::-webkit-inner-spin-button,
+      input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+
+      .action-btn {
+        background: #00e676;
+        color: #121212;
+        border: none;
+        padding: 15px;
+        border-radius: 8px;
+        font-weight: 900;
+        font-size: 1rem;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        margin-top: 10px;
+      }
+      .export-btn {
+        background: #29b6f6;
+        padding: 8px 15px;
+        font-size: 0.8rem;
+        margin-top: 0;
+      }
+
+      .state-0 {
+        background-color: #1b5e20;
+      }
+      .state-1 {
+        background-color: #f57f17;
+      }
+      .state-2 {
+        background-color: #e65100;
+      }
+      .state-3 {
+        background-color: #b71c1c;
+      }
+      .state-4,
+      .state-err {
+        background-color: #212121;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="up-container" class="half state-err">
+      <div class="title">UPWARDS</div>
+      <div id="up-status" class="status-text">WAITING</div>
+      <div id="up-dist" class="distance-text"></div>
+    </div>
+
+    <div id="down-container" class="half state-err">
+      <div class="title">DOWNWARDS</div>
+      <div id="down-status" class="status-text">WAITING</div>
+      <div id="down-dist" class="distance-text"></div>
+    </div>
+
+    <div class="controls">
+      <button
+        id="btn-settings"
+        class="icon-btn"
+        onclick="document.getElementById('settings-modal').classList.add('open')"
+        title="Settings"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.43-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z" />
+        </svg>
+      </button>
+
+      <button
+        id="btn-graph"
+        class="icon-btn"
+        onclick="document.getElementById('graph-panel').classList.add('open')"
+        title="Live Graph"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M3 3v18h18v-2H5V3H3zm4 14h2v-4H7v4zm4 0h2v-8h-2v8zm4 0h2v-6h-2v6zm4 0h2v-12h-2v12z" />
+        </svg>
+      </button>
+
+      <button
+        id="btn-mute"
+        class="icon-btn"
+        onclick="toggleMute()"
+        title="Toggle Audio"
+      >
+        <svg id="icon-unmuted" viewBox="0 0 24 24">
+          <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+        </svg>
+        <svg id="icon-muted" viewBox="0 0 24 24" style="display: none;">
+          <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+        </svg>
+      </button>
+
+      <button
+        id="btn-bt"
+        class="icon-btn"
+        onclick="connectBLE()"
+        title="Pair Bluetooth"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z" />
+        </svg>
+      </button>
+
+      <button
+        class="icon-btn"
+        style="color: #29b6f6; border-color: #29b6f6"
+        onclick="calibrateVest()"
+        title="Calibrate Height"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- GRAPH PANEL -->
+    <div id="graph-panel">
+      <div class="modal-header">
+        LIVE DISTANCE TRACKING
+        <div class="header-actions">
+          <button class="action-btn export-btn" onclick="exportDataCSV()">EXPORT</button>
+          <button class="close-btn" onclick="document.getElementById('graph-panel').classList.remove('open')">&times;</button>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="liveChart"></canvas>
+      </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal">
+      <div class="modal-header">
+        CONFIGURATION
+        <button
+          class="close-btn"
+          onclick="document.getElementById('settings-modal').classList.remove('open')"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="setting-group">
+        <label>Tracking Mode</label>
+        <select id="cfg-mode" onchange="toggleAdaptive()">
+          <option value="0">Raw</option>
+          <option value="1" selected>Adaptive</option>
+          <option value="2">Relative</option>
+        </select>
+      </div>
+
+      <div class="setting-group" id="adaptive-delay-group">
+        <label>Adaptive Delay: <span id="adapt-val">5</span>s</label>
+        <input
+          type="range"
+          id="cfg-adapt"
+          min="2"
+          max="15"
+          step="1"
+          value="5"
+          oninput="document.getElementById('adapt-val').innerText = this.value"
+        />
+      </div>
+
+      <div class="setting-group">
+        <label>Print Interval: <span id="interval-val">50</span>ms</label>
+        <input
+          type="range"
+          id="cfg-interval"
+          min="0"
+          max="1000"
+          step="10"
+          value="50"
+          oninput="document.getElementById('interval-val').innerText = this.value"
+        />
+      </div>
+
+      <div class="setting-group">
+        <label>Audio Cooldown: <span id="audio-val">2</span>s</label>
+        <input
+          type="range"
+          id="cfg-audio-delay"
+          min="0"
+          max="15"
+          step="1"
+          value="2"
+          oninput="document.getElementById('audio-val').innerText = this.value"
+        />
+      </div>
+
+      <div class="setting-group">
+        <label>Wall Spam Timeout: <span id="wall-val">3</span>s</label>
+        <input
+          type="range"
+          id="cfg-wall-timeout"
+          min="0"
+          max="15"
+          step="1"
+          value="3"
+          oninput="document.getElementById('wall-val').innerText = this.value"
+        />
+      </div>
+
+      <div class="setting-group">
+        <label>Head Clearance: <span id="head-val">40</span>cm</label>
+        <input
+          type="range"
+          id="cfg-head"
+          min="0"
+          max="100"
+          step="1"
+          value="40"
+          oninput="document.getElementById('head-val').innerText = this.value"
+        />
+      </div>
+
+      <div class="setting-group">
+        <label>Adaptive Min Bound (m)</label><input type="number" id="cfg-min-h" step="0.1" value="0.5" />
+      </div>
+      <div class="setting-group">
+        <label>Adaptive Max Bound (m)</label><input type="number" id="cfg-max-h" step="0.1" value="2.0" />
+      </div>
+      <div class="setting-group">
+        <label>Memory Buffer</label>
+        <select id="cfg-memory">
+          <option value="1">ON</option>
+          <option value="0">OFF</option>
+        </select>
+      </div>
+      <div class="setting-group">
+        <label>Step Length (Meters)</label><input type="number" id="cfg-step" step="0.01" value="0.76" />
+      </div>
+      <div class="setting-group">
+        <label>EMA Smoothing Factor</label><input type="number" id="cfg-ema" step="0.01" value="0.15" />
+      </div>
+      <div class="setting-group">
+        <label>Upward Sensor Angle (°)</label><input type="number" id="cfg-angle-up" value="45" />
+      </div>
+      <div class="setting-group">
+        <label>Downward Sensor Angle (°)</label><input type="number" id="cfg-angle-down" value="45" />
+      </div>
+
+      <button class="action-btn" onclick="syncHardware()">SYNC HARDWARE</button>
+      <div
+        id="sync-status"
+        style="font-size: 0.8rem; text-align: center; color: #00e676; opacity: 0; transition: opacity 0.3s;"
+      >
+        Synced Successfully!
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("click", (e) => {
+        const settingsModal = document.getElementById("settings-modal");
+        const settingsBtn = document.getElementById("btn-settings");
+        if (settingsModal.classList.contains("open") && !settingsModal.contains(e.target) && !settingsBtn.contains(e.target)) {
+          settingsModal.classList.remove("open");
+        }
+      });
+
+      function toggleAdaptive() {
+        const mode = document.getElementById("cfg-mode").value;
+        document.getElementById("adaptive-delay-group").style.display = mode === "1" ? "flex" : "none";
+      }
+
+      let isMutedLocal = false;
+      async function toggleMute() {
+        isMutedLocal = !isMutedLocal;
+        document.getElementById('icon-unmuted').style.display = isMutedLocal ? 'none' : 'block';
+        document.getElementById('icon-muted').style.display = isMutedLocal ? 'block' : 'none';
+        
+        const btn = document.getElementById('btn-mute');
+        if (isMutedLocal) {
+          btn.style.borderColor = '#ff5252';
+          btn.style.color = '#ff5252';
+        } else {
+          btn.style.borderColor = '';
+          btn.style.color = 'white';
+        }
+
+        if (!rxCharacteristic) return;
+        try {
+          await rxCharacteristic.writeValue(new TextEncoder().encode("CMD:MUTE:" + (isMutedLocal ? "1" : "0")));
+        } catch (err) {}
+      }
+
+      const MSG_MAP = {
+        0: { text: "Clear", color: 0 },
+        1: { text: "Waiting", color: 4 },
+        2: { text: "Wall", color: 3 },
+        3: { text: "Head", color: 3 },
+        4: { text: "Overhead", color: 1 },
+        5: { text: "Caution Sensor Blocked", color: 2 },
+        6: { text: "Dropoff", color: 3 },
+        7: { text: "Obstacle", color: 3 },
+        8: { text: "Verifying Dropoff", color: 2 },
+      };
+
+      const ctx = document.getElementById('liveChart').getContext('2d');
+      const maxDataPoints = 60;
+      let recordedHistory = []; 
+      let sessionStartTime = null;
+
+      const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: 'Upward LiDAR (cm)',
+              borderColor: '#29b6f6',
+              backgroundColor: 'rgba(41, 182, 246, 0.1)',
+              data: [],
+              fill: true,
+              tension: 0.2,
+              pointRadius: 2
+            },
+            {
+              label: 'Downward LiDAR (cm)',
+              borderColor: '#00e676',
+              backgroundColor: 'rgba(0, 230, 118, 0.1)',
+              data: [],
+              fill: true,
+              tension: 0.2,
+              pointRadius: 2
+            },
+            {
+              label: 'Overhead Threshold (150cm)',
+              borderColor: '#f57f17',
+              borderDash: [5, 5],
+              data: [],
+              fill: false,
+              pointRadius: 0,
+              borderWidth: 1
+            },
+            {
+              label: 'Head Critical Default (56cm)',
+              borderColor: '#b71c1c',
+              borderDash: [5, 5],
+              data: [],
+              fill: false,
+              pointRadius: 0,
+              borderWidth: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false, 
+          color: '#ffffff',
+          scales: {
+            x: {
+              grid: { color: 'rgba(255, 255, 255, 0.1)' },
+              ticks: { color: 'rgba(255, 255, 255, 0.7)' }
+            },
+            y: {
+              grid: { color: 'rgba(255, 255, 255, 0.1)' },
+              ticks: { color: 'rgba(255, 255, 255, 0.7)' },
+              suggestedMin: 0,
+              suggestedMax: 300
+            }
+          },
+          plugins: {
+            legend: {
+              labels: { 
+                color: '#ffffff',
+                usePointStyle: true,
+                pointStyle: 'line'
+              }
+            }
+          }
+        }
+      });
+
+      function queueDataToChart(upDist, downDist) {
+        if (!sessionStartTime) { sessionStartTime = Date.now(); }
+
+        let elapsed = ((Date.now() - sessionStartTime) / 1000).toFixed(1) + "s";
+        let validUp = upDist > 0 && upDist <= 800 ? upDist : null;
+        let validDown = downDist > 0 && downDist <= 800 ? downDist : null;
+
+        chart.data.labels.push(elapsed);
+        chart.data.datasets[0].data.push(validUp);
+        chart.data.datasets[1].data.push(validDown);
+        chart.data.datasets[2].data.push(150); 
+        chart.data.datasets[3].data.push(56.5); 
+
+        if (chart.data.labels.length > maxDataPoints) {
+          chart.data.labels.shift();
+          chart.data.datasets.forEach(dataset => dataset.data.shift());
+        }
+
+        recordedHistory.push({ time: elapsed, up: validUp, down: validDown });
+      }
+
+      setInterval(() => {
+        const panel = document.getElementById('graph-panel');
+        if (panel.classList.contains('open') && bleDevice && bleDevice.gatt.connected) {
+          chart.update('none');
+        }
+      }, 500);
+
+      function exportDataCSV() {
+        if (recordedHistory.length === 0) {
+          alert("No data recorded yet. Wait for sensor updates.");
+          return;
+        }
+        let csvContent = "Time,Upward_Distance(cm),Downward_Distance(cm)\n";
+        recordedHistory.forEach(row => {
+          csvContent += `${row.time},${row.up || ""},${row.down || ""}\n`;
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", "data.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+
+      function calculateSteps(distCM, isUp) {
+        let angleDeg = isUp
+          ? parseFloat(document.getElementById("cfg-angle-up").value)
+          : parseFloat(document.getElementById("cfg-angle-down").value);
+        let angleRad = angleDeg * (Math.PI / 180);
+        let horizontalDistCM = distCM * Math.cos(angleRad);
+        let stepSizeCM = parseFloat(document.getElementById("cfg-step").value) * 100;
+        return Math.max(1, Math.round(horizontalDistCM / stepSizeCM));
+      }
+
+      function formatDisplay(baseMsg, dist, isUp) {
+        if (
+          baseMsg === "Clear" ||
+          baseMsg === "Waiting" ||
+          baseMsg === "Caution Sensor Blocked" ||
+          baseMsg.includes("Verifying")
+        ) {
+          return baseMsg.toUpperCase();
+        }
+        let steps = calculateSteps(dist, isUp);
+        let stepWord = steps === 1 ? "STEP" : "STEPS";
+        return `${baseMsg.toUpperCase()} IN ${steps} ${stepWord}`;
+      }
+
+      function updateUI(halfId, distance, colorCode, msgText) {
+        const container = document.getElementById(`${halfId}-container`);
+        document.getElementById(`${halfId}-status`).innerText = msgText;
+
+        const distElement = document.getElementById(`${halfId}-dist`);
+        if (distance === "-1" || msgText === "WAITING") {
+          distElement.innerText = "";
+        } else {
+          distElement.innerText = `${distance} CM`;
+        }
+        container.className = `half state-${colorCode}`;
+      }
+
+      let bleDevice, bleServer, rxCharacteristic;
+
+      async function autoConnect() {
+        try {
+          const devices = await navigator.bluetooth.getDevices();
+          for (let device of devices) {
+            if (device.name === "HALO") {
+              bleDevice = device;
+              bleDevice.addEventListener("gattserverdisconnected", onDisconnected);
+              await connectToDevice();
+              break;
+            }
+          }
+        } catch (e) {
+          console.log("Auto-connect needs Chrome Flag enabled.");
+        }
+      }
+      window.addEventListener("load", autoConnect);
+
+      function onDisconnected() {
+        document.getElementById("btn-bt").classList.remove("active");
+        updateUI("up", "-1", 4, "WAITING");
+        updateUI("down", "-1", 4, "WAITING");
+      }
+
+      async function connectBLE() {
+        try {
+          if (bleDevice && bleDevice.gatt.connected) {
+            bleDevice.gatt.disconnect();
+          }
+          bleDevice = await navigator.bluetooth.requestDevice({
+            filters: [{ name: "HALO" }],
+            optionalServices: ["6e400001-b5a3-f393-e0a9-e50e24dcca9e"],
+          });
+          bleDevice.addEventListener("gattserverdisconnected", onDisconnected);
+          connectToDevice();
+        } catch (error) {
+          console.log("Bluetooth Error:", error);
+        }
+      }
+
+      async function connectToDevice() {
+        document.getElementById("btn-bt").classList.add("active");
+        try {
+          bleServer = await bleDevice.gatt.connect();
+          const service = await bleServer.getPrimaryService("6e400001-b5a3-f393-e0a9-e50e24dcca9e");
+
+          const txChar = await service.getCharacteristic("6e400003-b5a3-f393-e0a9-e50e24dcca9e");
+          await txChar.startNotifications();
+
+          txChar.addEventListener("characteristicvaluechanged", (e) => {
+            const rawData = new TextDecoder().decode(e.target.value).trim();
+            const halves = rawData.split("|");
+            if (halves.length === 2) {
+              const upData = halves[0].split(",");
+              const downData = halves[1].split(",");
+
+              if (upData.length >= 2 && downData.length >= 2) {
+                let upDist = parseInt(upData[0]);
+                let upMap = MSG_MAP[upData[1]] || MSG_MAP[1];
+
+                let downDist = parseInt(downData[0]);
+                let downMap = MSG_MAP[downData[1]] || MSG_MAP[1];
+
+                let upDisplayText = formatDisplay(upMap.text, upDist, true);
+                let downDisplayText = formatDisplay(downMap.text, downDist, false);
+
+                updateUI("up", upDist, upMap.color, upDisplayText);
+                updateUI("down", downDist, downMap.color, downDisplayText);
+                
+                queueDataToChart(upDist, downDist);
+              }
+            }
+          });
+
+          rxCharacteristic = await service.getCharacteristic("6e400002-b5a3-f393-e0a9-e50e24dcca9e");
+        } catch (error) {
+          console.log("Connect failed:", error);
+          document.getElementById("btn-bt").classList.remove("active");
+        }
+      }
+
+      async function calibrateVest() {
+        if (!rxCharacteristic) return;
+        try {
+          await rxCharacteristic.writeValue(new TextEncoder().encode("CMD:CAL"));
+          
+          sessionStartTime = Date.now();
+          chart.data.labels = [];
+          chart.data.datasets.forEach(dataset => dataset.data = []);
+          recordedHistory = [];
+          chart.update('none');
+
+        } catch (err) {}
+      }
+
+      async function syncHardware() {
+        if (!rxCharacteristic) return;
+        const cfgString =
+          `CFG:${document.getElementById("cfg-interval").value},` +
+          `${document.getElementById("cfg-ema").value},` +
+          `${document.getElementById("cfg-memory").value},` +
+          `${document.getElementById("cfg-head").value},` +
+          `${document.getElementById("cfg-angle-up").value},` +
+          `${document.getElementById("cfg-angle-down").value},` +
+          `${document.getElementById("cfg-mode").value},` +
+          `${document.getElementById("cfg-adapt").value},` +
+          `${document.getElementById("cfg-min-h").value},` +
+          `${document.getElementById("cfg-max-h").value},` +
+          `${document.getElementById("cfg-audio-delay").value},` +
+          `${document.getElementById("cfg-wall-timeout").value}`;
+
+        const data = new TextEncoder().encode(cfgString);
+        try {
+          await rxCharacteristic.writeValue(data);
+          const status = document.getElementById("sync-status");
+          status.style.opacity = 1;
+          setTimeout(() => (status.style.opacity = 0), 3000);
+        } catch (err) {}
+      }
+    </script>
+  </body>
+</html>
